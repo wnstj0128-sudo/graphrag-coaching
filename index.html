@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GraphRAG 학습코칭 AI MVP</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M3 10.8 12 4l9 6.8v8.7a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 19.5v-8.7Z"/>
+    </symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24">
+      <circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="12" cy="17" r="3"/>
+      <path d="M8.6 8.6 10.5 15M15.4 8.6 13.5 15M9 7h6"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>
+    </symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24">
+      <path d="M9 4h6l1 2h3v15H5V6h3l1-2Z"/><path d="M9 13h6M9 17h4"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z"/><path d="m8.8 12.2 2.1 2.1 4.6-4.6"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3h16v-3"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5v14l11-7-11-7Z"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 4 4 10-10"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 0 1-13.6 5.7L4 15M4 12A8 8 0 0 1 17.6 6.3L20 9"/><path d="M4 15v4h4M20 9V5h-4"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17h.01"/>
+    </symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">GR</div>
+        <div>
+          <strong>GraphRAG Coach</strong>
+          <span>학습코칭 AI MVP</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="주요 화면">
+        <button class="nav-button active" data-view="dashboard" type="button">
+          <svg><use href="#i-home"></use></svg><span>코칭 홈</span>
+        </button>
+        <button class="nav-button" data-view="search" type="button">
+          <svg><use href="#i-search"></use></svg><span>그래프 검색</span>
+        </button>
+        <button class="nav-button" data-view="planner" type="button">
+          <svg><use href="#i-calendar"></use></svg><span>계획 엔진</span>
+        </button>
+        <button class="nav-button" data-view="items" type="button">
+          <svg><use href="#i-clipboard"></use></svg><span>문항/채점</span>
+        </button>
+        <button class="nav-button" data-view="ops" type="button">
+          <svg><use href="#i-shield"></use></svg><span>운영</span>
+        </button>
+      </nav>
+
+      <div class="side-status">
+        <div>
+          <span class="status-dot"></span>
+          <span>동의 범위 적용</span>
+        </div>
+        <div>Index version <strong>v0.1</strong></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">보고서 기반 프로토타입</p>
+          <h1>관계 기반 지식 구조와 학습자 상태를 함께 보는 코칭 워크스페이스</h1>
+        </div>
+        <div class="top-actions">
+          <span class="chip" id="profileChip">대학입시생</span>
+          <span class="chip muted" id="goalChip">목표 로딩 중</span>
+          <button class="icon-button" id="resetSample" type="button" aria-label="샘플 데이터 재생성" title="샘플 데이터 재생성">
+            <svg><use href="#i-refresh"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard" aria-labelledby="dashboardTitle">
+        <div class="workspace-grid dashboard-grid">
+          <section class="panel learner-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Learner model</p>
+                <h2 id="dashboardTitle">학습자 프로필</h2>
+              </div>
+              <span class="small-badge">개인 그래프</span>
+            </div>
+            <form class="profile-form" id="profileForm">
+              <label>
+                사용자군
+                <select id="profileType">
+                  <option>대학입시생</option>
+                  <option>자격증 준비생</option>
+                  <option>직장인 자기계발</option>
+                  <option>고등학생</option>
+                </select>
+              </label>
+              <label>
+                목표
+                <input id="goalInput" type="text" maxlength="80">
+              </label>
+              <div class="form-row">
+                <label>
+                  목표일
+                  <input id="deadlineInput" type="date">
+                </label>
+                <label>
+                  주간 가능 시간
+                  <input id="weeklyHoursInput" type="number" min="1" max="80">
+                </label>
+              </div>
+              <label>
+                약점 개념
+                <textarea id="weakInput" rows="4" placeholder="쉼표로 구분"></textarea>
+              </label>
+              <label class="check-row">
+                <input id="consentInput" type="checkbox">
+                <span>개인화 추천과 평가 로그 활용에 동의</span>
+              </label>
+              <button class="primary-button" type="submit">
+                <svg><use href="#i-check"></use></svg>
+                프로필 저장
+              </button>
+            </form>
+          </section>
+
+          <section class="panel coaching-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Daily coaching</p>
+                <h2>오늘의 실행 계획</h2>
+              </div>
+              <button class="secondary-button" id="generateToday" type="button">
+                <svg><use href="#i-play"></use></svg>
+                재계산
+              </button>
+            </div>
+            <div class="coach-copy" id="coachCopy"></div>
+            <div class="session-list" id="todaySessions"></div>
+          </section>
+
+          <section class="panel graph-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Knowledge graph</p>
+                <h2>공유 도메인 그래프</h2>
+              </div>
+              <span class="small-badge">Local + DRIFT</span>
+            </div>
+            <canvas id="graphCanvas" width="820" height="420" aria-label="개념 지식 그래프"></canvas>
+            <div class="node-detail" id="nodeDetail"></div>
+          </section>
+
+          <section class="panel kpi-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">KPI</p>
+                <h2>학습과 운영 지표</h2>
+              </div>
+            </div>
+            <div class="kpi-grid" id="kpiGrid"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-search" aria-labelledby="searchTitle">
+        <div class="workspace-grid two-column">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Query routing</p>
+                <h2 id="searchTitle">GraphRAG 검색 라우터</h2>
+              </div>
+            </div>
+            <label class="wide-label">
+              질문
+              <textarea id="queryInput" rows="5">최근 오답이 미분계수와 함수의 극한에 몰리는 이유가 뭐야?</textarea>
+            </label>
+            <div class="button-row">
+              <button class="primary-button" id="runSearch" type="button">
+                <svg><use href="#i-search"></use></svg>
+                검색 실행
+              </button>
+              <button class="secondary-button" id="suggestQuestion" type="button">
+                <svg><use href="#i-graph"></use></svg>
+                후속 질문
+              </button>
+            </div>
+
+            <div class="ingest-box">
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">Upload simulator</p>
+                  <h3>자료 업로드와 인덱싱</h3>
+                </div>
+                <label class="file-button">
+                  <svg><use href="#i-upload"></use></svg>
+                  파일 선택
+                  <input id="sourceFile" type="file" accept=".txt,.md,.csv">
+                </label>
+              </div>
+              <textarea id="sourceText" rows="5" placeholder="필기, OCR 텍스트, 교재 일부를 붙여넣으면 TextUnit과 엔티티 후보를 계산합니다."></textarea>
+              <button class="secondary-button full-width" id="indexSource" type="button">인덱싱 시뮬레이션</button>
+              <div class="ingest-result" id="ingestResult"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Answer</p>
+                <h2>검색 결과와 근거</h2>
+              </div>
+              <span class="route-pill" id="routePill">대기 중</span>
+            </div>
+            <div class="answer-box" id="answerBox"></div>
+            <div class="evidence-list" id="evidenceList"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-planner" aria-labelledby="plannerTitle">
+        <div class="workspace-grid planner-layout">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Constraint planning</p>
+                <h2 id="plannerTitle">주간 rolling-horizon 계획</h2>
+              </div>
+              <button class="primary-button" id="optimizePlan" type="button">
+                <svg><use href="#i-calendar"></use></svg>
+                계획 최적화
+              </button>
+            </div>
+            <div class="planner-controls">
+              <label>
+                하루 최대 학습량
+                <input id="dailyMinutesInput" type="range" min="40" max="240" step="10">
+                <span id="dailyMinutesValue"></span>
+              </label>
+              <label>
+                세션 길이
+                <input id="sessionLengthInput" type="range" min="20" max="80" step="10">
+                <span id="sessionLengthValue"></span>
+              </label>
+              <label>
+                피로도 제한
+                <select id="fatigueInput">
+                  <option value="balanced">균형</option>
+                  <option value="strict">강하게 제한</option>
+                  <option value="exam">시험 직전 모드</option>
+                </select>
+              </label>
+            </div>
+            <div class="score-formula">
+              우선순위 = 목표정렬도 30% + 마감긴급도 20% + mastery gap 20% + 복습필요도 15% + 난이도적합도 10% + 선호적합도 5%
+            </div>
+          </section>
+
+          <section class="panel plan-table-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Schedule</p>
+                <h2>생성된 시간표</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>일자</th>
+                    <th>세션</th>
+                    <th>개념</th>
+                    <th>방식</th>
+                    <th>근거</th>
+                  </tr>
+                </thead>
+                <tbody id="planTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-items" aria-labelledby="itemsTitle">
+        <div class="workspace-grid two-column">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Assessment</p>
+                <h2 id="itemsTitle">문항 생성과 자동 피드백</h2>
+              </div>
+              <span class="small-badge">human review ready</span>
+            </div>
+            <div class="item-controls">
+              <label>
+                개념
+                <select id="itemConcept"></select>
+              </label>
+              <label>
+                난이도
+                <select id="itemDifficulty">
+                  <option value="easy">기초</option>
+                  <option value="normal" selected>표준</option>
+                  <option value="hard">도전</option>
+                </select>
+              </label>
+              <label>
+                유형
+                <select id="itemType">
+                  <option value="short">단답형</option>
+                  <option value="choice">객관식</option>
+                  <option value="explain">서술형</option>
+                  <option value="correction">오답교정형</option>
+                </select>
+              </label>
+            </div>
+            <button class="primary-button full-width" id="generateItem" type="button">
+              <svg><use href="#i-clipboard"></use></svg>
+              문항 생성
+            </button>
+            <div class="question-box" id="questionBox"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Grading</p>
+                <h2>답안 채점</h2>
+              </div>
+            </div>
+            <label class="wide-label">
+              답안
+              <textarea id="answerInput" rows="8" placeholder="생성된 문항에 대한 답안을 입력하세요."></textarea>
+            </label>
+            <button class="secondary-button full-width" id="gradeAnswer" type="button">
+              <svg><use href="#i-check"></use></svg>
+              채점하고 피드백 생성
+            </button>
+            <div class="grading-result" id="gradingResult"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-ops" aria-labelledby="opsTitle">
+        <div class="workspace-grid ops-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Governance</p>
+                <h2 id="opsTitle">동의와 안전성 정책</h2>
+              </div>
+            </div>
+            <div class="policy-list">
+              <label><input type="checkbox" checked disabled> 목적 명확화와 최소수집</label>
+              <label><input type="checkbox" checked disabled> OCR 이후 PII 마스킹 큐</label>
+              <label><input type="checkbox" checked disabled> 고위험 서술형 human review</label>
+              <label><input type="checkbox" checked disabled> 접근권한과 접속기록 보관</label>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Trace</p>
+                <h2>최근 실행 trace</h2>
+              </div>
+            </div>
+            <div class="trace-list" id="traceList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Evaluation</p>
+                <h2>품질 평가 매트릭스</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>평가 항목</th><th>현재값</th><th>목표</th><th>상태</th></tr>
+                </thead>
+                <tbody id="evalTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Audit</p>
+                <h2>감사 로그</h2>
+              </div>
+            </div>
+            <div class="audit-list" id="auditList"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
